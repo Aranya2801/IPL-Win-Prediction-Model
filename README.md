@@ -102,7 +102,8 @@ python scripts/drift_study.py
 python scripts/wpa_report.py
 ```
 
-The trained model (`models/gam_era.joblib`) and the small context file it needs are committed, so the
+The trained model (`models/gam_era.json`, just the knots and coefficients, no pickle) and the small
+context file it needs are committed, so the
 calculator in the app works without downloading anything. From Python:
 
 ```python

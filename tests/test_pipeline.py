@@ -112,7 +112,7 @@ def test_ece_and_bootstrap_sanity():
     assert bt.iloc[1]["d_ll_vs_a"] == pytest.approx(0.0)
 
 
-@pytest.mark.skipif(not (config.MODEL_DIR / "gam_era.joblib").exists(), reason="no trained model")
+@pytest.mark.skipif(not (config.MODEL_DIR / "gam_era.json").exists(), reason="no trained model")
 class TestShippedModel:
     def setup_method(self):
         from iplwp.predict import WinPredictor

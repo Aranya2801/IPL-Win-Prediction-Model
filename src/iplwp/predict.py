@@ -6,10 +6,9 @@
 """
 import json
 
-import joblib
-
 import numpy as np
 import pandas as pd
+from sklearn.preprocessing import SplineTransformer
 
 from . import config
 from .features import add_derived
@@ -27,16 +26,29 @@ def overs_to_balls(overs):
 class WinPredictor:
     def __init__(self, model_dir=None):
         d = model_dir or config.MODEL_DIR
-        with open(d / "model_info.json") as f:
+        with open(d / "gam_era.json") as f:
             self.info = json.load(f)
         with open(d / "context.json") as f:
             self.context = json.load(f)
         self.features = self.info["features"]
-        self.pipe = joblib.load(d / "gam_era.joblib")
+        self._build(self.info)
         self.R = np.loadtxt(d / "resource_table.csv", delimiter=",")
 
+    def _build(self, m):
+        # rebuild the fitted pipeline from its numbers: fixed knots mean
+        # SplineTransformer.fit doesn't learn anything from the dummy X
+        knots = np.asarray(m["spline_knots"])
+        self.mean = np.asarray(m["scaler_mean"])
+        self.scale = np.asarray(m["scaler_scale"])
+        self.spline = SplineTransformer(knots=knots, degree=m["spline_degree"],
+                                        extrapolation="linear").fit(knots)
+        self.coef = np.asarray(m["coef"])
+        self.intercept = m["intercept"]
+
     def _proba(self, df):
-        return self.pipe.predict_proba(df[self.features])[:, 1]
+        z = (df[self.features].to_numpy(dtype=float) - self.mean) / self.scale
+        logit = self.spline.transform(z) @ self.coef + self.intercept
+        return 1 / (1 + np.exp(-logit))
 
     def state_frame(self, target, score, overs, wickets, chasing=None, defending=None,
                     venue=None, runs_last_2=None, runs_last_5=None, wkts_last_2=0,

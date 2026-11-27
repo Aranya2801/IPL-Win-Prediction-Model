@@ -10,10 +10,8 @@ import logging
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import joblib
 import numpy as np
 import pandas as pd
-import sklearn
 
 from iplwp import config
 from iplwp import evaluate as ev
@@ -124,14 +122,29 @@ def main():
     live = states[~states.terminal]
     final = GAM(ERA_FEATURES, name=FINAL).fit(live, live["chase_won"])
     config.MODEL_DIR.mkdir(exist_ok=True)
-    joblib.dump(final.pipe, config.MODEL_DIR / "gam_era.joblib")
-    with open(config.MODEL_DIR / "model_info.json", "w") as f:
-        json.dump({"model": FINAL, "features": ERA_FEATURES,
-                   "trained_on": f"{int(live.season.min())}-{int(live.season.max())}",
-                   "sklearn": sklearn.__version__, "data_commit": config.DATA_COMMIT}, f, indent=2)
+    # stored as plain numbers rather than a pickle, so it loads on any
+    # scipy / sklearn version (a pickled SplineTransformer doesn't)
+    save_gam_json(final.pipe, ERA_FEATURES, config.MODEL_DIR / "gam_era.json",
+                  trained_on=f"{int(live.season.min())}-{int(live.season.max())}")
 
     write_markdown(res, boot, by_phase, mono, abl, tr, va, te, era_vs_raw)
     log.info("done")
+
+
+def save_gam_json(pipe, feats, path, trained_on):
+    sc = pipe.named_steps["standardscaler"]
+    spl = pipe.named_steps["splinetransformer"]
+    lr = pipe.named_steps["logisticregression"]
+    deg = spl.degree
+    knots = np.array([b.t[deg:-deg] for b in spl.bsplines_]).T   # (n_knots, n_features)
+    with open(path, "w") as f:
+        json.dump({
+            "model": FINAL, "features": feats, "trained_on": trained_on,
+            "data_commit": config.DATA_COMMIT,
+            "scaler_mean": sc.mean_.tolist(), "scaler_scale": sc.scale_.tolist(),
+            "spline_degree": deg, "spline_knots": knots.tolist(),
+            "coef": lr.coef_[0].tolist(), "intercept": float(lr.intercept_[0]),
+        }, f)
 
 
 def reliability_plot(y, preds, path):
