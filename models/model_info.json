@@ -1,0 +1,22 @@
+{
+  "model": "gam_era",
+  "features": [
+    "need_ratio",
+    "rrr_rel",
+    "crr_rel",
+    "target_rel",
+    "resources",
+    "balls_left",
+    "wickets_left",
+    "runs_last_12_rel",
+    "wkts_last_12",
+    "runs_last_30_rel",
+    "wkts_last_30",
+    "balls_since_wkt",
+    "elo_diff",
+    "chaser_won_toss"
+  ],
+  "trained_on": "2008-2026",
+  "sklearn": "1.9.1",
+  "data_commit": "5c638d9225efe8c37ef84eea147ac2e54d123c92"
+}
